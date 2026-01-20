@@ -1,0 +1,78 @@
+# =========================
+# General (Python / OS / IDE)
+# =========================
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+.DS_Store
+Thumbs.db
+
+# venv / conda
+.venv/
+venv/
+env/
+.conda/
+*.egg-info/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+
+# =========================
+# Secrets / configs (do NOT commit)
+# =========================
+.env
+.env.*
+*.key
+*.pem
+*.crt
+*.pfx
+*.p12
+*token*
+*secret*
+*apikey*
+*.sqlite
+*.db
+
+# =========================
+# Project-specific: DO NOT upload data folder
+# =========================
+data/
+data/**
+
+# =========================
+# ComfyUI: do NOT upload models / outputs / runtime stuff
+# =========================
+ComfyUI/models/
+ComfyUI/models/**
+
+ComfyUI/output
+ComfyUI/outputs
+ComfyUI/output/
+ComfyUI/outputs/
+ComfyUI/output_*/
+ComfyUI/output_bak_*/
+ComfyUI/output-bak*/
+ComfyUI/temp/
+ComfyUI/user/
+ComfyUI/input/          # 通常是你手动放进去的输入图/临时文件，不建议交
+
+ComfyUI/.venv/
+ComfyUI/.venv/**
+
+# Optional: if you ever store LLM weights locally
+*.gguf
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+
+# =========================
+# Node packages caches (if any)
+# =========================
+node_modules/

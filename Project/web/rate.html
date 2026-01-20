@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>FLUX Rating</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 16px; }
+    .topbar { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    .hint { font-size:12px; color:#666; margin-top:8px; }
+    .status { margin-top:10px; font-size:12px; white-space:pre-wrap; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap:14px; margin-top:16px; }
+    .card { border:1px solid #ddd; border-radius:12px; padding:12px; }
+    .imgwrap { width:100%; aspect-ratio:1/1; overflow:hidden; border-radius:10px; background:#f6f6f6; display:flex; align-items:center; justify-content:center; }
+    img { width:100%; height:100%; object-fit:contain; }
+    .meta { margin-top:8px; font-size:12px; color:#333; line-height:1.35; }
+    .slider { width:100%; }
+    .row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:8px; }
+    button { padding:10px 14px; border:0; border-radius:10px; background:#111; color:#fff; cursor:pointer; }
+    button:disabled { background:#999; cursor:not-allowed; }
+    a { color:#111; text-decoration:underline; }
+  </style>
+</head>
+<body>
+
+  <h2>FLUX Preview & Rating</h2>
+
+  <div class="topbar">
+    <button id="refreshBtn">Refresh</button>
+    <button id="submitBtn">Submit Ratings</button>
+    <a href="/setup">Back to Setup</a>
+  </div>
+
+  <div class="hint">
+    This page is for previewing and scoring only. After you submit ratings, it will automatically generate the next round and refresh.
+  </div>
+
+  <div class="status" id="status"></div>
+  <div id="grid"></div>
+
+<script>
+const grid = document.getElementById("grid");
+const statusEl = document.getElementById("status");
+const refreshBtn = document.getElementById("refreshBtn");
+const submitBtn = document.getElementById("submitBtn");
+
+let items = [];
+let ratings = {};
+
+function setStatus(s){ statusEl.textContent = s; }
+
+async function loadGallery(){
+  setStatus("Loading gallery...");
+  grid.innerHTML = "";
+  ratings = {};
+
+  const res = await fetch("/gallery/latest");
+  const data = await res.json();
+
+  items = data.items || [];
+  if(!items.length){
+    setStatus(data.message || "No images yet. Please generate from the Setup page first.");
+    return;
+  }
+
+  // group by candidate_name (but do NOT show tags)
+  const groups = {};
+  for (const it of items){
+    const key = it.candidate_name || "Unknown";
+    if(!groups[key]) groups[key] = [];
+    groups[key].push(it);
+  }
+
+  for (const [candName, arr] of Object.entries(groups)){
+    const wrap = document.createElement("div");
+    wrap.className = "card";
+    wrap.style.marginTop = "14px";
+
+    wrap.innerHTML = `
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+        <div><b>Candidate:</b> ${candName}</div>
+      </div>
+      <div class="grid" style="margin-top:12px;"></div>
+    `;
+    const inner = wrap.querySelector(".grid");
+
+    for(const it of arr){
+      ratings[it.filename] = 3;
+
+      const c = document.createElement("div");
+      c.className = "card";
+
+      const imgwrap = document.createElement("div");
+      imgwrap.className = "imgwrap";
+      const img = document.createElement("img");
+      img.src = it.url;
+      img.alt = it.filename;
+      imgwrap.appendChild(img);
+
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.innerHTML = `
+        <div><b>${it.filename}</b></div>
+        <div>Seed: ${it.seed ?? ""}</div>
+      `;
+
+      const row = document.createElement("div");
+      row.className = "row";
+
+      const label = document.createElement("div");
+      label.textContent = "Score: 3";
+
+      const slider = document.createElement("input");
+      slider.type = "range";
+      slider.min = "1";
+      slider.max = "5";
+      slider.value = "3";
+      slider.className = "slider";
+      slider.oninput = (e) => {
+        const v = parseInt(e.target.value);
+        ratings[it.filename] = v;
+        label.textContent = "Score: " + v;
+      };
+
+      row.appendChild(label);
+      row.appendChild(slider);
+
+      c.appendChild(imgwrap);
+      c.appendChild(meta);
+      c.appendChild(row);
+
+      inner.appendChild(c);
+    }
+
+    grid.appendChild(wrap);
+  }
+
+  setStatus(`Loaded ${items.length} images (grouped by candidate).`);
+}
+
+async function generateNextRound(){
+  const raw = localStorage.getItem("last_generate_payload");
+  if(!raw){
+    setStatus("Cannot find last_generate_payload. Please go back to Setup and generate once.");
+    return false;
+  }
+  const payload = JSON.parse(raw);
+
+  setStatus("Ratings submitted. Generating the next round... (check backend logs / ComfyUI)");
+
+  try{
+    const res = await fetch("/generate_batch", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if(!res.ok){
+      setStatus("Next round generation failed:\n" + JSON.stringify(data, null, 2));
+      return false;
+    }
+    return true;
+  }catch(e){
+    setStatus("Next round generation error: " + e);
+    return false;
+  }
+}
+
+async function submitRatings(){
+  if(!items.length){
+    setStatus("No images to submit. Please generate first.");
+    return;
+  }
+
+  submitBtn.disabled = true;
+  refreshBtn.disabled = true;
+
+  setStatus("Submitting ratings...");
+
+  const payload = {
+    ratings: Object.entries(ratings).map(([filename, rating]) => ({ filename, rating }))
+  };
+
+  try{
+    const res = await fetch("/feedback_ratings", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+
+    if(!res.ok){
+      setStatus("Submit failed:\n" + JSON.stringify(data, null, 2));
+    } else {
+      setStatus("Submitted successfully. Generating next round...");
+
+      const ok = await generateNextRound();
+      if(ok){
+        await loadGallery();
+        setStatus("Next round generated and gallery refreshed. You can rate again.");
+      }
+    }
+  }catch(e){
+    setStatus("Submit error: " + e);
+  }finally{
+    submitBtn.disabled = false;
+    refreshBtn.disabled = false;
+  }
+}
+
+refreshBtn.onclick = loadGallery;
+submitBtn.onclick = submitRatings;
+loadGallery();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,132 @@
+{
+  "8": {
+    "inputs": {
+      "samples": [
+        "31",
+        0
+      ],
+      "vae": [
+        "37",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "VAE Decode"
+    }
+  },
+  "9": {
+    "inputs": {
+      "filename_prefix": "ComfyUI",
+      "images": [
+        "8",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save Image"
+    }
+  },
+  "30": {
+    "inputs": {
+      "ckpt_name": "flux1-schnell-fp8-e4m3fn.safetensors"
+    },
+    "class_type": "CheckpointLoaderSimple",
+    "_meta": {
+      "title": "Load Checkpoint"
+    }
+  },
+  "31": {
+    "inputs": {
+      "seed": 832952750153302,
+      "steps": 8,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "30",
+        0
+      ],
+      "positive": [
+        "40",
+        0
+      ],
+      "negative": [
+        "41",
+        0
+      ],
+      "latent_image": [
+        "39",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "KSampler"
+    }
+  },
+  "37": {
+    "inputs": {
+      "vae_name": "ae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Load VAE"
+    }
+  },
+  "38": {
+    "inputs": {
+      "clip_name1": "t5/google_t5-v1_1-xxl_encoderonly-fp8_e4m3fn.safetensors",
+      "clip_name2": "clip_l.safetensors",
+      "type": "flux",
+      "device": "cpu"
+    },
+    "class_type": "DualCLIPLoader",
+    "_meta": {
+      "title": "DualCLIPLoader"
+    }
+  },
+  "39": {
+    "inputs": {
+      "width": 1024,
+      "height": 1024,
+      "batch_size": 1
+    },
+    "class_type": "EmptyFlux2LatentImage",
+    "_meta": {
+      "title": "Empty Flux 2 Latent"
+    }
+  },
+  "40": {
+    "inputs": {
+      "clip_l": "minimal logo, coffee shop icon, bean and cup, modern, clean lines,\nflat vector, monochrome, black and white, high contrast,\ncentered, simple shapes, symmetrical, negative space, crisp edges,\nbrand wordmark, clean typography, sans-serif\n",
+      "t5xxl": "Design a minimal vegetable shop logo icon featuring a coffee cup and a coffee bean.\nAdd the text \"小陈买菜\" as a clean wordmark under the icon.\nWarm modern style but strictly black and white, monochrome only.\nFlat vector style, clean geometric shapes, simple line art, centered composition.\nUse a modern sans-serif font, balanced spacing, crisp edges, high readability.\nNo gradients, no textures, no shadows, no photo realism.\n",
+      "guidance": 3.5,
+      "clip": [
+        "38",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncodeFlux",
+    "_meta": {
+      "title": "CLIPTextEncodeFlux"
+    }
+  },
+  "41": {
+    "inputs": {
+      "clip_l": "photo, realistic, 3d render, gradient, shadow, texture, glossy,\ncolor, multicolor, cluttered, complex, detailed background,\nmisspelled text, random letters, unreadable typography,\nwatermark, signature, low quality, blurry\n",
+      "t5xxl": "Avoid photorealistic images, 3D renders, gradients, shading, shadows, textures, and any colors.\nAvoid background scenes, clutter, and extra objects.\nAvoid distorted or misspelled text, random characters, messy kerning, uneven stroke width.\nNo watermark, no signature, no frame.\n",
+      "guidance": 3.5,
+      "clip": [
+        "38",
+        0
+      ]
+    },
+    "class_type": "CLIPTextEncodeFlux",
+    "_meta": {
+      "title": "CLIPTextEncodeFluxNEG"
+    }
+  }
+}

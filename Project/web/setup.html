@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>FLUX Setup</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 16px; }
+    h2 { margin-bottom: 10px; }
+    table { border-collapse: collapse; width: 100%; max-width: 1100px; }
+    td, th { border: 1px solid #ddd; padding: 10px; vertical-align: top; }
+    th { background: #f6f6f6; text-align: left; }
+    select, input, textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 10px; }
+    textarea { height: 70px; }
+    .row { display:flex; gap:12px; flex-wrap:wrap; margin-top: 12px; align-items:center; }
+    button { padding: 10px 14px; border: 0; border-radius: 10px; background:#111; color:#fff; cursor:pointer; }
+    button:disabled { background:#999; cursor:not-allowed; }
+    .hint { color:#666; font-size: 12px; margin-top: 6px; }
+    .status { margin-top: 10px; font-size: 12px; white-space: pre-wrap; }
+
+    /* Modal */
+    .modalOverlay{
+      position:fixed; inset:0; display:none;
+      align-items:center; justify-content:center;
+      background:rgba(0,0,0,.55); z-index:9999;
+    }
+    .modalBox{
+      width:min(860px,92vw); max-height:86vh; overflow:auto;
+      background:#fff; border-radius:14px; padding:18px 18px 14px 18px;
+      box-shadow:0 10px 30px rgba(0,0,0,.25);
+    }
+    .modalHeader{
+      display:flex; justify-content:space-between; align-items:center; gap:12px;
+    }
+    .modalCloseX{
+      border:0; background:transparent; font-size:20px; cursor:pointer;
+      padding:6px 10px; border-radius:10px;
+    }
+    .modalCloseX:hover{ background:#f3f3f3; }
+    .modalCard{
+      margin-top:12px; border:1px solid #eee; border-radius:12px; padding:12px;
+    }
+    .modalFooter{
+      display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:14px;
+    }
+    .helpBtn{
+      padding:8px 12px; border-radius:10px; border:0;
+      background:#111; color:#fff; cursor:pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top bar: title + help -->
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+    <h2 style="margin:0;">FLUX Generation Setup (Table Input)</h2>
+    <button id="helpBtn" class="helpBtn">Help</button>
+  </div>
+
+  <div class="hint">Fill the table → click Generate → it will redirect to the Rating page (preview + scoring only).</div>
+
+  <table>
+    <tr>
+      <th style="width:220px;">Dimension</th>
+      <th>Selection</th>
+      <th style="width:360px;">Extra notes (optional)</th>
+    </tr>
+
+    <!-- Industry: pick or type -->
+    <tr>
+      <td>Project / Industry</td>
+      <td>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <select id="industry_select" style="flex:1;">
+            <option value="coffee shop" selected>coffee shop</option>
+            <option value="tech startup">tech startup</option>
+            <option value="pet shop">pet shop</option>
+            <option value="vegetable shop / grocery">vegetable shop / grocery</option>
+            <option value="fitness studio">fitness studio</option>
+            <option value="beauty brand">beauty brand</option>
+            <option value="restaurant">restaurant</option>
+            <option value="personal brand">personal brand</option>
+          </select>
+
+          <input id="industry_custom" style="flex:1;" placeholder="or type your own (e.g., vintage bookstore)" />
+        </div>
+
+        <div class="hint">Pick from dropdown OR type a custom industry. Custom input overrides dropdown if not empty.</div>
+      </td>
+      <td><input id="industry_note" placeholder='e.g., premium / affordable / kids-friendly'/></td>
+    </tr>
+
+    <tr>
+      <td>Icon elements</td>
+      <td>
+        <input id="elements" value="bean and cup" placeholder="e.g., cat and paw / circuit and letter mark / leaf and basket"/>
+      </td>
+      <td><input id="elements_note" placeholder="e.g., more abstract / more literal / more geometric"/></td>
+    </tr>
+
+    <tr>
+      <td>Color</td>
+      <td>
+        <select id="color_mode">
+          <option value="monochrome" selected>Monochrome (black & white)</option>
+          <option value="two_color">Two-color</option>
+        </select>
+        <div class="hint">Two-color is less stable. Current pipeline constraints are optimized for monochrome.</div>
+      </td>
+      <td>
+        <input id="two_colors" placeholder="If two-color: e.g., black and orange / black and green"/>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Style</td>
+      <td>
+        <select id="style_pref">
+          <option value="minimal geometric">Minimal geometric</option>
+          <option value="bold silhouette">Bold silhouette</option>
+          <option value="line art">Line art</option>
+          <option value="badge emblem">Badge / emblem</option>
+          <option value="luxury minimal">Luxury minimal</option>
+          <option value="playful modern">Playful modern</option>
+        </select>
+      </td>
+      <td><input id="style_note" placeholder="e.g., rounder / sharper / cute"/></td>
+    </tr>
+
+    <tr>
+      <td>Wordmark text</td>
+      <td>
+        <input id="brand_text" value="BEAN CUP" placeholder='e.g., NOVA / "XC" / 小陈买菜'/>
+        <div class="hint">Shorter text is more reliable. If Chinese text is unstable, try an English placeholder first.</div>
+      </td>
+      <td>
+        <select id="font_style">
+          <option value="modern sans-serif" selected>Modern sans-serif</option>
+          <option value="bold sans-serif">Bold sans-serif</option>
+          <option value="geometric sans-serif">Geometric sans-serif</option>
+        </select>
+      </td>
+    </tr>
+
+    <tr>
+      <td>Generation params</td>
+      <td>
+        <div class="row">
+          <div style="min-width:150px;">
+            <div class="hint">n_candidates</div>
+            <input id="n_candidates" type="number" min="1" max="12" value="3">
+          </div>
+          <div style="min-width:170px;">
+            <div class="hint">n_images_each</div>
+            <input id="n_images_each" type="number" min="1" max="8" value="2">
+          </div>
+          <div style="min-width:160px;">
+            <div class="hint">out_w / out_h</div>
+            <input id="out_w" type="number" min="128" max="1024" value="512">
+            <input id="out_h" type="number" min="128" max="1024" value="512">
+          </div>
+          <div style="min-width:140px;">
+            <div class="hint">steps / cfg</div>
+            <input id="steps" type="number" min="1" max="30" value="4">
+            <input id="cfg" type="number" min="0" max="20" step="0.1" value="1.0">
+          </div>
+          <div style="min-width:120px;">
+            <div class="hint">seed_base</div>
+            <input id="seed_base" type="number" min="0" value="12345">
+          </div>
+        </div>
+      </td>
+      <td>
+        <textarea id="extra_notes" placeholder="Extra requirements: e.g., centered / more whitespace / symmetrical / app icon look..."></textarea>
+      </td>
+    </tr>
+  </table>
+
+  <div class="row">
+    <button id="genBtn">Generate & Go to Rating</button>
+    <a href="/rate" style="margin-left:8px;">Go to Rating page directly</a>
+  </div>
+  <div class="status" id="status"></div>
+
+  <!-- Intro Modal -->
+  <div id="introModal" class="modalOverlay">
+    <div class="modalBox">
+      <div class="modalHeader">
+        <h3 style="margin:0;">Welcome! What is this tool?</h3>
+        <button id="closeIntroX" class="modalCloseX">✕</button>
+      </div>
+
+      <p style="margin:10px 0 0 0;line-height:1.6;">
+        This app generates multiple logo/icon candidates with <b>FLUX (ComfyUI)</b> and improves results with a <b>rating feedback loop</b>.
+      </p>
+
+      <div class="modalCard">
+        <b>How it works (3 steps)</b>
+        <ol style="margin:8px 0 0 18px;line-height:1.6;">
+          <li><b>Setup</b>: fill the table (industry, style, colors, wordmark) and click <b>Generate</b>.</li>
+          <li><b>Rate</b>: on the Rating page, score each image (1–5).</li>
+          <li><b>Feedback</b>: the system updates its preferences and the next round becomes closer to your taste.</li>
+        </ol>
+      </div>
+
+      <div class="modalCard">
+        <b>Tips</b>
+        <ul style="margin:8px 0 0 18px;line-height:1.6;">
+          <li>Text in images can be misspelled. Keep wordmark short (3–8 chars) for better accuracy.</li>
+          <li>Monochrome / flat-vector styles are more stable than photorealistic prompts.</li>
+          <li>You can reopen this guide anytime using the <b>Help</b> button.</li>
+        </ul>
+      </div>
+
+      <div class="modalFooter">
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#333;">
+          <input id="dontShowAgain" type="checkbox" checked />
+          Don’t show this again
+        </label>
+
+        <button id="closeIntroBtn" style="padding:10px 14px;border-radius:10px;border:0;background:#111;color:#fff;cursor:pointer;">
+          Got it
+        </button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const statusEl = document.getElementById("status");
+const genBtn = document.getElementById("genBtn");
+
+function setStatus(s){ statusEl.textContent = s; }
+function val(id){ return document.getElementById(id).value; }
+function num(id){ return Number(val(id)); }
+
+function buildIdea(){
+  const custom = val("industry_custom").trim();
+  const industry = custom || val("industry_select").trim();
+  const elements = val("elements").trim();
+  const style = val("style_pref").trim();
+  const notes = val("extra_notes").trim();
+  const industryNote = val("industry_note").trim();
+  const elementsNote = val("elements_note").trim();
+  const styleNote = val("style_note").trim();
+
+  return `Logo for ${industry || "a brand"}, icon elements: ${elements || "N/A"}, style: ${style}. ` +
+         (industryNote ? `Industry note: ${industryNote}. ` : "") +
+         (elementsNote ? `Elements note: ${elementsNote}. ` : "") +
+         (styleNote ? `Style note: ${styleNote}. ` : "") +
+         (notes ? `Extra requirements: ${notes}.` : "");
+}
+
+async function generate(){
+  genBtn.disabled = true;
+  setStatus("Generating...");
+
+  const colorMode = val("color_mode");
+  const twoColors = val("two_colors").trim();
+  const monochrome = (colorMode === "monochrome");
+
+  const payload = {
+    idea: buildIdea(),
+    text: val("brand_text") || null,
+    n_candidates: num("n_candidates"),
+    n_images_each: num("n_images_each"),
+    out_width: num("out_w"),
+    out_height: num("out_h"),
+    seed_base: num("seed_base"),
+    steps: num("steps"),
+    cfg: Number(val("cfg")),
+  };
+
+  if (!monochrome && twoColors) {
+    payload.idea += ` Use two-color palette only: ${twoColors}.`;
+  } else if (monochrome) {
+    payload.idea += ` Strictly black and white monochrome.`;
+  }
+
+  try{
+    localStorage.setItem("last_generate_payload", JSON.stringify(payload));
+    const res = await fetch("/generate_batch", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(payload)
+    });
+
+    // Read text first to avoid "Unexpected token 'I' ..."
+    const raw = await res.text();
+    let data = null;
+    try { data = JSON.parse(raw); } catch(e) {}
+
+    if (!res.ok) {
+      setStatus("Generate failed:\n" + (data ? JSON.stringify(data, null, 2) : raw));
+      return;
+    }
+
+    setStatus("Generate done, redirecting...");
+    window.location.href = "/rate";
+
+  }catch(e){
+    setStatus("Request error: " + e);
+  }finally{
+    genBtn.disabled = false;
+  }
+}
+
+genBtn.onclick = generate;
+</script>
+
+<!-- Intro modal JS -->
+<script>
+  const introModal = document.getElementById("introModal");
+  const helpBtn = document.getElementById("helpBtn");
+  const closeIntroBtn = document.getElementById("closeIntroBtn");
+  const closeIntroX = document.getElementById("closeIntroX");
+  const dontShowAgain = document.getElementById("dontShowAgain");
+
+  function openIntro(){ introModal.style.display = "flex"; }
+  function closeIntro(){
+    introModal.style.display = "none";
+    if(dontShowAgain.checked){
+      localStorage.setItem("flux_intro_dismissed", "1");
+    }else{
+      localStorage.removeItem("flux_intro_dismissed");
+    }
+  }
+
+  helpBtn.addEventListener("click", openIntro);
+  closeIntroBtn.addEventListener("click", closeIntro);
+  closeIntroX.addEventListener("click", closeIntro);
+
+  introModal.addEventListener("click", (e) => {
+    if(e.target === introModal) closeIntro();
+  });
+
+  // Auto show on first visit unless dismissed
+  const dismissed = localStorage.getItem("flux_intro_dismissed");
+  if(!dismissed){
+    openIntro();
+  }
+</script>
+
+</body>
+</html>
